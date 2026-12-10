@@ -1,0 +1,22 @@
+{
+  "_id": "user123",
+  "nome": "Ana Silva",
+  "email": "ana@example.com",
+  "posts": [
+    {
+      "postId": "post001",
+      "conteúdo": "Aqui está uma foto do meu café da manhã!",
+      "tipo": "imagem",
+      "urlImagem": "http://example.com/imagem.jpg",
+      "comentários": [
+        {
+          "comentárioId": "com001",
+          "autorId": "user456",
+          "texto": "Que delícia!",
+          "dataHora": "2024-06-24T10:00:00Z"
+        }
+      ],
+      "dataHora": "2024-06-24T08:00:00Z"
+    }
+  ]
+}
