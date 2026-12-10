@@ -1,11 +1,21 @@
-# 🗂️ Modelagem de Dados — Modelo Conceitual (FlexEmpresta)
+# 🗂️ Modelagem de Dados — FlexEmpresta (conceitual → lógico → MySQL)
 
 Projeto de **modelagem de dados relacional** para uma empresa fictícia de empréstimos, a **FlexEmpresta**. Ela guardava tudo em **uma única planilha de Excel**, e o resultado eram dados repetidos e difíceis de manter.
 Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Relacionamento (DER)** pronto para virar um banco de dados.
 
-> 📚 Desenvolvido durante a formação **Modelagem de Dados** da Alura (curso *Entidades, atributos e relacionamentos*).
+> 📚 Desenvolvido durante a formação **Modelagem de Dados** da Alura.
 
+| Etapa | Entrega |
+|---|---|
+| Modelo conceitual (DER, notação Chen) | [`img/modelo-conceitual-flexempresta.png`](img/modelo-conceitual-flexempresta.png) |
+| Modelo lógico (tabelas, PK, FK, cardinalidades) | [`img/modelo-logico-flexempresta.png`](img/modelo-logico-flexempresta.png) |
+| Modelo físico (script MySQL testado) | [`sql/flexempresta.sql`](sql/flexempresta.sql) |
+
+### Modelo conceitual
 ![Modelo conceitual da FlexEmpresta](img/modelo-conceitual-flexempresta.png)
+
+### Modelo lógico
+![Modelo lógico da FlexEmpresta](img/modelo-logico-flexempresta.png)
 
 ---
 
@@ -37,6 +47,25 @@ Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Re
   - `endereço` é **composto**: rua, bairro, cidade, estado e CEP.
   - Cada entidade tem um **atributo-chave** (`IDCliente`, `IDEmprestimo`…) para identificar os registros de forma única.
 
+## 🧱 Do conceitual para o lógico
+
+- **Cada entidade virou uma tabela** (`TabelaClientes`, `TabelaEmprestimo`…). Os atributos ficam dentro dela.
+- **Padrão de nomes**: o prefixo `Tabela` nas tabelas, PascalCase nos campos e um sufixo quando o campo se repete em outra tabela (`NomeColaborador`). As chaves ficam em minúsculas com underline (`id_cliente`).
+- **Chave primária (PK)**: identifica cada registro de forma única e nunca é nula.
+- **Chave estrangeira (FK)**: a PK de outra tabela, que torna a regra real. Por exemplo, o banco **não aceita** um empréstimo sem cliente.
+- **Chave composta**: `TabelaClienteConta` usa `id_clientes + id_conta` como PK, e cada uma também é FK.
+- **Relação dupla Departamento ↔ Colaboradores**: o colaborador *pertence* a um departamento, e um colaborador *gerencia* o departamento.
+
+## 💾 Modelo físico (MySQL)
+
+O script [`sql/flexempresta.sql`](sql/flexempresta.sql) cria o banco, as 8 tabelas com PK, FK, `UNIQUE` e `CHECK`, insere uma amostra de dados e traz consultas com `JOIN` (gerente de cada cliente, total pago por empréstimo e titulares de conta conjunta).
+
+```bash
+mysql -u root -p < sql/flexempresta.sql
+```
+
+Testei o script em MariaDB: as FKs recusam um registro órfão (`ERROR 1452 … foreign key constraint fails`).
+
 ## 🔗 Regras de negócio representadas
 
 - Ao cadastrar um cliente, é feita uma consulta de score e criada uma conta.
@@ -47,14 +76,14 @@ Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Re
 
 ## 🧰 Ferramentas e conceitos
 
-`Modelagem Conceitual` · `DER / Notação Chen` · `Cardinalidade` · `Entidade fraca` · `Entidade associativa` · `Atributos chave, multivalorado e composto` · `Visual Paradigm` · `Bancos relacionais`
+`Modelagem Conceitual` · `DER / Notação Chen` · `Cardinalidade` · `Entidade fraca` · `Entidade associativa` · `Atributos chave, multivalorado e composto` · `Modelo lógico` · `PK / FK / chave composta` · `MySQL` · `Visual Paradigm` · `Bancos relacionais`
 
 ## 🚧 Próximos passos
 
 - [x] Modelo conceitual
-- [ ] Modelo lógico (chaves primárias e estrangeiras)
-- [ ] Normalização (1FN, 2FN, 3FN)
-- [ ] Modelo físico e criação do banco em MySQL
+- [x] Modelo lógico (chaves primárias e estrangeiras)
+- [x] Script MySQL do modelo físico
+- [ ] Normalização (1FN, 2FN, 3FN) — em andamento
 
 ---
 
