@@ -12,6 +12,8 @@ Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Re
 | Normalização até a 3FN | [`img/modelo-normalizado-flexempresta.png`](img/modelo-normalizado-flexempresta.png) |
 | Modelo físico normalizado (MySQL, testado) | [`sql/flexempresta_normalizado.sql`](sql/flexempresta_normalizado.sql) |
 | Modelo físico antes da normalização | [`sql/flexempresta.sql`](sql/flexempresta.sql) |
+| Planilha original (tudo numa tabela só) | [`planilhas/flexempresta_desnormalizada.xlsx`](planilhas/flexempresta_desnormalizada.xlsx) |
+| Planilha normalizada (uma aba por tabela, ligadas por IDs) | [`planilhas/flexempresta_normalizada.xlsx`](planilhas/flexempresta_normalizada.xlsx) |
 
 ### Modelo conceitual
 ![Modelo conceitual da FlexEmpresta](img/modelo-conceitual-flexempresta.png)
