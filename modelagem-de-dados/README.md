@@ -1,4 +1,4 @@
-# 🗂️ Modelagem de Dados — FlexEmpresta (conceitual → lógico → MySQL)
+# 🗂️ Modelagem de Dados — FlexEmpresta (conceitual → lógico → normalização → MySQL)
 
 Projeto de **modelagem de dados relacional** para uma empresa fictícia de empréstimos, a **FlexEmpresta**. Ela guardava tudo em **uma única planilha de Excel**, e o resultado eram dados repetidos e difíceis de manter.
 Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Relacionamento (DER)** pronto para virar um banco de dados.
@@ -9,13 +9,18 @@ Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Re
 |---|---|
 | Modelo conceitual (DER, notação Chen) | [`img/modelo-conceitual-flexempresta.png`](img/modelo-conceitual-flexempresta.png) |
 | Modelo lógico (tabelas, PK, FK, cardinalidades) | [`img/modelo-logico-flexempresta.png`](img/modelo-logico-flexempresta.png) |
-| Modelo físico (script MySQL testado) | [`sql/flexempresta.sql`](sql/flexempresta.sql) |
+| Normalização até a 3FN | [`img/modelo-normalizado-flexempresta.png`](img/modelo-normalizado-flexempresta.png) |
+| Modelo físico normalizado (MySQL, testado) | [`sql/flexempresta_normalizado.sql`](sql/flexempresta_normalizado.sql) |
+| Modelo físico antes da normalização | [`sql/flexempresta.sql`](sql/flexempresta.sql) |
 
 ### Modelo conceitual
 ![Modelo conceitual da FlexEmpresta](img/modelo-conceitual-flexempresta.png)
 
 ### Modelo lógico
 ![Modelo lógico da FlexEmpresta](img/modelo-logico-flexempresta.png)
+
+### Modelo normalizado (3FN)
+![Modelo normalizado da FlexEmpresta](img/modelo-normalizado-flexempresta.png)
 
 ---
 
@@ -56,12 +61,22 @@ Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Re
 - **Chave composta**: `TabelaClienteConta` usa `id_clientes + id_conta` como PK, e cada uma também é FK.
 - **Relação dupla Departamento ↔ Colaboradores**: o colaborador *pertence* a um departamento, e um colaborador *gerencia* o departamento.
 
+## 🧹 Normalização — "a chave, a chave inteira, e nada além da chave"
+
+| Forma normal | Problema encontrado | O que eu fiz |
+|---|---|---|
+| **1FN**: campos atômicos | `Telefones` era multivalorado e `EnderecoCompleto` era composto | Criei a `TabelaTelefones` (cliente (1,1) → (2,n) telefones) e dividi o endereço em `Rua`, `Bairro`, `Cidade`, `Estado` e `CEP` |
+| **2FN**: sem dependência parcial | Em `TabelaClienteConta`, `NomeCliente` dependia só de `id_cliente` e `TipoConta` só de `id_conta` | A tabela ficou só com a chave composta `id_conta + id_cliente` |
+| **3FN**: sem dependência transitiva | `id_emprestimo → id_cliente → NomeCliente` e `id_departamento → id_colaborador → NomeColaboradorGerente` | Removi os dois nomes. Eles vêm por `JOIN` das tabelas de origem |
+
+A normalização elimina as **anomalias** de inserção (dados repetidos a cada cadastro), de alteração (mudar o nome em várias tabelas) e de remoção (apagar parte do endereço e perder o endereço inteiro).
+
 ## 💾 Modelo físico (MySQL)
 
-O script [`sql/flexempresta.sql`](sql/flexempresta.sql) cria o banco, as 8 tabelas com PK, FK, `UNIQUE` e `CHECK`, insere uma amostra de dados e traz consultas com `JOIN` (gerente de cada cliente, total pago por empréstimo e titulares de conta conjunta).
+O script [`sql/flexempresta_normalizado.sql`](sql/flexempresta_normalizado.sql) é a versão final, normalizada até a 3FN. Ele cria o banco, as 8 tabelas com PK, FK, `UNIQUE` e `CHECK`, insere uma amostra de dados e traz consultas com `JOIN` (gerente de cada cliente, total pago por empréstimo titulares de conta conjunta, telefones de cada cliente e gerente de cada departamento).
 
 ```bash
-mysql -u root -p < sql/flexempresta.sql
+mysql -u root -p < sql/flexempresta_normalizado.sql
 ```
 
 Testei o script em MariaDB: as FKs recusam um registro órfão (`ERROR 1452 … foreign key constraint fails`).
@@ -76,14 +91,15 @@ Testei o script em MariaDB: as FKs recusam um registro órfão (`ERROR 1452 … 
 
 ## 🧰 Ferramentas e conceitos
 
-`Modelagem Conceitual` · `DER / Notação Chen` · `Cardinalidade` · `Entidade fraca` · `Entidade associativa` · `Atributos chave, multivalorado e composto` · `Modelo lógico` · `PK / FK / chave composta` · `MySQL` · `Visual Paradigm` · `Bancos relacionais`
+`Modelagem Conceitual` · `DER / Notação Chen` · `Cardinalidade` · `Entidade fraca` · `Entidade associativa` · `Atributos chave, multivalorado e composto` · `Modelo lógico` · `PK / FK / chave composta` · `Normalização (1FN, 2FN, 3FN)` · `Dependência funcional, parcial e transitiva` · `MySQL` · `Visual Paradigm` · `Bancos relacionais`
 
 ## 🚧 Próximos passos
 
 - [x] Modelo conceitual
 - [x] Modelo lógico (chaves primárias e estrangeiras)
 - [x] Script MySQL do modelo físico
-- [ ] Normalização (1FN, 2FN, 3FN) — em andamento
+- [x] Normalização (1FN, 2FN, 3FN)
+- [x] Script MySQL normalizado
 
 ---
 
