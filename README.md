@@ -21,7 +21,7 @@ Estudo Ciência de Dados para complementar minha formação em **Desenvolvimento
 - python-basics/: Fundamentos da linguagem e lógica de programação.
 - pandas-dataframes/: Manipulação e limpeza de datasets.
 - sql-queries/: Exercícios de consultas e modelagem relacional.
-- [modelagem-de-dados/](modelagem-de-dados/): Modelo conceitual (DER) do projeto FlexEmpresta — entidades, relacionamentos, cardinalidades e entidade associativa.
+- [modelagem-de-dados/](modelagem-de-dados/): Projeto FlexEmpresta: modelo conceitual (DER), modelo lógico (PK/FK) e script MySQL.
 - projects/: Projetos práticos de análise de dados.
 
 ---
@@ -32,7 +32,7 @@ Estudo Ciência de Dados para complementar minha formação em **Desenvolvimento
 - Lógica de programação
 - Python
 - Fundamentos de Machine Learning
-- Modelagem de Dados (modelo conceitual)
+- Modelagem de Dados (conceitual, lógico e MySQL)
 
 
 
