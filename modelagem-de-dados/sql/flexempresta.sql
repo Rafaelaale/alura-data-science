@@ -1,0 +1,13 @@
+CREATE DATABASE IF NOT EXISTS flexempresta;
+USE flexempresta;
+CREATE TABLE departamento (id_departamento INT AUTO_INCREMENT PRIMARY KEY, numero_departamento INT, nome_departamento VARCHAR(100), id_gerente INT);
+CREATE TABLE colaborador (id_colaborador INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(100), cpf VARCHAR(14), email VARCHAR(100), telefone VARCHAR(20), salario DECIMAL(10,2), cargo VARCHAR(50), id_departamento INT, FOREIGN KEY (id_departamento) REFERENCES departamento(id_departamento));
+ALTER TABLE departamento ADD FOREIGN KEY (id_gerente) REFERENCES colaborador(id_colaborador);
+CREATE TABLE cliente (id_cliente INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(100), cpf VARCHAR(14), email VARCHAR(100), data_nascimento DATE, rua VARCHAR(100), bairro VARCHAR(60), cidade VARCHAR(60), estado VARCHAR(2), cep VARCHAR(9), id_colaborador INT, FOREIGN KEY (id_colaborador) REFERENCES colaborador(id_colaborador));
+CREATE TABLE telefone_cliente (id_cliente INT, telefone VARCHAR(20), PRIMARY KEY (id_cliente, telefone), FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente));
+CREATE TABLE score_credito (id_score_credito INT AUTO_INCREMENT PRIMARY KEY, id_cliente INT, pontuacao INT, justificativa VARCHAR(255), fonte VARCHAR(100), data_consulta DATE, FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente));
+CREATE TABLE conta (id_conta INT AUTO_INCREMENT PRIMARY KEY, numero_conta VARCHAR(20), tipo VARCHAR(30), saldo DECIMAL(12,2), data_abertura DATE);
+CREATE TABLE cliente_conta (id_cliente INT, id_conta INT, PRIMARY KEY (id_cliente, id_conta), FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente), FOREIGN KEY (id_conta) REFERENCES conta(id_conta));
+CREATE TABLE emprestimo (id_emprestimo INT AUTO_INCREMENT PRIMARY KEY, id_cliente INT, tipo VARCHAR(30), valor DECIMAL(12,2), data_inicio DATE, prazo INT, status VARCHAR(20), FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente));
+CREATE TABLE pagamento (id_pagamento INT AUTO_INCREMENT PRIMARY KEY, id_emprestimo INT, data_pagamento DATE, valor DECIMAL(12,2), status VARCHAR(20), FOREIGN KEY (id_emprestimo) REFERENCES emprestimo(id_emprestimo));
+SHOW TABLES;
