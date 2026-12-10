@@ -14,6 +14,11 @@ Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Re
 | Modelo físico antes da normalização | [`sql/flexempresta.sql`](sql/flexempresta.sql) |
 | Planilha original (tudo numa tabela só) | [`planilhas/flexempresta_desnormalizada.xlsx`](planilhas/flexempresta_desnormalizada.xlsx) |
 | Planilha normalizada (uma aba por tabela, ligadas por IDs) | [`planilhas/flexempresta_normalizada.xlsx`](planilhas/flexempresta_normalizada.xlsx) |
+| FNBC: taxa de juros por tipo de empréstimo | [`planilhas/fnbc_emprestimo.xlsx`](planilhas/fnbc_emprestimo.xlsx) |
+| 4FN: idiomas e cursos dos colaboradores | [`planilhas/4fn_colaboradores.xlsx`](planilhas/4fn_colaboradores.xlsx) |
+| 5FN: eventos, departamentos e patrocinadores (teste de junção) | [`planilhas/5fn_eventos.xlsx`](planilhas/5fn_eventos.xlsx) |
+| Normalização em banco não relacional (MongoDB) | [`mongodb/`](mongodb/) |
+| Normalização no Power BI (Power Query) | [`powerbi/TabelaClienteConta.pq`](powerbi/TabelaClienteConta.pq) |
 
 ### Modelo conceitual
 ![Modelo conceitual da FlexEmpresta](img/modelo-conceitual-flexempresta.png)
@@ -73,6 +78,16 @@ Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Re
 
 A normalização elimina as **anomalias** de inserção (dados repetidos a cada cadastro), de alteração (mudar o nome em várias tabelas) e de remoção (apagar parte do endereço e perder o endereço inteiro).
 
+### Além da 3FN
+
+| Forma normal | Dependência | Exemplo no FlexEmpresta | Resultado |
+|---|---|---|---|
+| **FNBC** | `Tipo → TaxaJuros`, e `Tipo` não é chave candidata | Taxa de juros dentro de Empréstimo | Nova tabela `Tipo / TaxaJuros` |
+| **4FN** | Multivalorada: colaborador →→ idioma e colaborador →→ curso | Idiomas e cursos repetidos em Colaboradores | Tabelas separadas de Idiomas e Cursos |
+| **5FN** | De junção | Evento × Departamento × Patrocinador | Decompor gera tupla falsa, então a tabela fica inteira |
+
+Também apliquei a normalização fora do banco relacional: no **MongoDB** (documentos embutidos ou referenciados) e no **Power BI** (remoção de colunas no Power Query).
+
 ## 💾 Modelo físico (MySQL)
 
 O script [`sql/flexempresta_normalizado.sql`](sql/flexempresta_normalizado.sql) é a versão final, normalizada até a 3FN. Ele cria o banco, as 8 tabelas com PK, FK, `UNIQUE` e `CHECK`, insere uma amostra de dados e traz consultas com `JOIN` (gerente de cada cliente, total pago por empréstimo titulares de conta conjunta, telefones de cada cliente e gerente de cada departamento).
@@ -93,7 +108,7 @@ Testei o script em MariaDB: as FKs recusam um registro órfão (`ERROR 1452 … 
 
 ## 🧰 Ferramentas e conceitos
 
-`Modelagem Conceitual` · `DER / Notação Chen` · `Cardinalidade` · `Entidade fraca` · `Entidade associativa` · `Atributos chave, multivalorado e composto` · `Modelo lógico` · `PK / FK / chave composta` · `Normalização (1FN, 2FN, 3FN)` · `Dependência funcional, parcial e transitiva` · `MySQL` · `Visual Paradigm` · `Bancos relacionais`
+`Modelagem Conceitual` · `DER / Notação Chen` · `Cardinalidade` · `Entidade fraca` · `Entidade associativa` · `Atributos chave, multivalorado e composto` · `Modelo lógico` · `PK / FK / chave composta` · `Normalização (1FN, 2FN, 3FN, FNBC, 4FN, 5FN)` · `Dependência funcional, parcial e transitiva` · `MySQL` · `Visual Paradigm` · `Bancos relacionais`
 
 ## 🚧 Próximos passos
 
@@ -102,6 +117,8 @@ Testei o script em MariaDB: as FKs recusam um registro órfão (`ERROR 1452 … 
 - [x] Script MySQL do modelo físico
 - [x] Normalização (1FN, 2FN, 3FN)
 - [x] Script MySQL normalizado
+- [x] FNBC, 4FN e 5FN
+- [x] Normalização no MongoDB e no Power BI
 
 ---
 
