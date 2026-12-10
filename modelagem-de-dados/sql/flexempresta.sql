@@ -1,13 +1,218 @@
-CREATE DATABASE IF NOT EXISTS flexempresta;
+-- =====================================================================
+-- FlexEmpresta — Modelo físico (MySQL 8)
+-- Gerado a partir do modelo lógico do curso de Modelagem de Dados (Alura)
+--
+-- Padrões de nomenclatura (os mesmos do modelo lógico):
+--   • Tabelas:            prefixo "Tabela" + entidade  -> TabelaClientes
+--   • Atributos comuns:   PascalCase, sufixo da entidade quando o nome se
+--                         repete em outras tabelas     -> NomeColaborador
+--   • Chaves (PK / FK):   minúsculas com underline     -> id_cliente
+-- =====================================================================
+
+DROP DATABASE IF EXISTS flexempresta;
+CREATE DATABASE flexempresta CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE flexempresta;
-CREATE TABLE departamento (id_departamento INT AUTO_INCREMENT PRIMARY KEY, numero_departamento INT, nome_departamento VARCHAR(100), id_gerente INT);
-CREATE TABLE colaborador (id_colaborador INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(100), cpf VARCHAR(14), email VARCHAR(100), telefone VARCHAR(20), salario DECIMAL(10,2), cargo VARCHAR(50), id_departamento INT, FOREIGN KEY (id_departamento) REFERENCES departamento(id_departamento));
-ALTER TABLE departamento ADD FOREIGN KEY (id_gerente) REFERENCES colaborador(id_colaborador);
-CREATE TABLE cliente (id_cliente INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(100), cpf VARCHAR(14), email VARCHAR(100), data_nascimento DATE, rua VARCHAR(100), bairro VARCHAR(60), cidade VARCHAR(60), estado VARCHAR(2), cep VARCHAR(9), id_colaborador INT, FOREIGN KEY (id_colaborador) REFERENCES colaborador(id_colaborador));
-CREATE TABLE telefone_cliente (id_cliente INT, telefone VARCHAR(20), PRIMARY KEY (id_cliente, telefone), FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente));
-CREATE TABLE score_credito (id_score_credito INT AUTO_INCREMENT PRIMARY KEY, id_cliente INT, pontuacao INT, justificativa VARCHAR(255), fonte VARCHAR(100), data_consulta DATE, FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente));
-CREATE TABLE conta (id_conta INT AUTO_INCREMENT PRIMARY KEY, numero_conta VARCHAR(20), tipo VARCHAR(30), saldo DECIMAL(12,2), data_abertura DATE);
-CREATE TABLE cliente_conta (id_cliente INT, id_conta INT, PRIMARY KEY (id_cliente, id_conta), FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente), FOREIGN KEY (id_conta) REFERENCES conta(id_conta));
-CREATE TABLE emprestimo (id_emprestimo INT AUTO_INCREMENT PRIMARY KEY, id_cliente INT, tipo VARCHAR(30), valor DECIMAL(12,2), data_inicio DATE, prazo INT, status VARCHAR(20), FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente));
-CREATE TABLE pagamento (id_pagamento INT AUTO_INCREMENT PRIMARY KEY, id_emprestimo INT, data_pagamento DATE, valor DECIMAL(12,2), status VARCHAR(20), FOREIGN KEY (id_emprestimo) REFERENCES emprestimo(id_emprestimo));
-SHOW TABLES;
+
+-- ---------------------------------------------------------------------
+-- Departamento
+-- O gerente (id_colaborador) recebe a FK depois que TabelaColaboradores
+-- existir, porque as duas tabelas apontam uma para a outra.
+-- ---------------------------------------------------------------------
+CREATE TABLE TabelaDepartamento (
+    id_departamento         INT           NOT NULL AUTO_INCREMENT,
+    NomeDepartamento        VARCHAR(100)  NOT NULL,
+    NumeroDepartamento      INT           NOT NULL,
+    NomeColaboradorGerente  VARCHAR(100),
+    id_colaborador          INT           NULL,      -- FK: gerente do departamento
+    PRIMARY KEY (id_departamento),
+    UNIQUE KEY uk_departamento_numero (NumeroDepartamento)
+);
+
+-- ---------------------------------------------------------------------
+-- Colaboradores
+-- Regra: todo colaborador pertence a um departamento.
+-- ---------------------------------------------------------------------
+CREATE TABLE TabelaColaboradores (
+    id_colaborador       INT            NOT NULL AUTO_INCREMENT,
+    NomeColaborador      VARCHAR(100)   NOT NULL,
+    CPFColaborador       CHAR(11)       NOT NULL,
+    TelefoneColaborador  VARCHAR(20),
+    Salario              DECIMAL(10,2)  NOT NULL,
+    EmailColaborador     VARCHAR(100),
+    Cargo                VARCHAR(50)    NOT NULL,
+    id_departamento      INT            NOT NULL,    -- FK: departamento onde trabalha
+    PRIMARY KEY (id_colaborador),
+    UNIQUE KEY uk_colaborador_cpf (CPFColaborador),
+    CONSTRAINT fk_colaborador_departamento
+        FOREIGN KEY (id_departamento) REFERENCES TabelaDepartamento (id_departamento)
+);
+
+-- Relacionamento "Gerencia / Gerenciado": um colaborador gerencia o departamento
+ALTER TABLE TabelaDepartamento
+    ADD CONSTRAINT fk_departamento_gerente
+        FOREIGN KEY (id_colaborador) REFERENCES TabelaColaboradores (id_colaborador);
+
+-- ---------------------------------------------------------------------
+-- Clientes
+-- Regra: todo cliente é gerenciado por um colaborador.
+-- ---------------------------------------------------------------------
+CREATE TABLE TabelaClientes (
+    id_cliente        INT           NOT NULL AUTO_INCREMENT,
+    Nome              VARCHAR(100)  NOT NULL,
+    CPF               CHAR(11)      NOT NULL,
+    Telefones         VARCHAR(50)   NOT NULL,        -- 2 telefones obrigatórios
+    Email             VARCHAR(100)  NOT NULL,
+    EnderecoCompleto  VARCHAR(255)  NOT NULL,
+    DataNascimento    DATE          NOT NULL,
+    id_colaborador    INT           NOT NULL,        -- FK: colaborador que gerencia
+    PRIMARY KEY (id_cliente),
+    UNIQUE KEY uk_cliente_cpf (CPF),
+    CONSTRAINT fk_cliente_colaborador
+        FOREIGN KEY (id_colaborador) REFERENCES TabelaColaboradores (id_colaborador)
+);
+
+-- ---------------------------------------------------------------------
+-- Score de crédito  — Cliente (1,1) Conter / Pertence (1,n) Score
+-- ---------------------------------------------------------------------
+CREATE TABLE TabelaScoreCredito (
+    id_score       INT           NOT NULL AUTO_INCREMENT,
+    DataConsulta   DATE          NOT NULL,
+    Fonte          VARCHAR(50)   NOT NULL,
+    Pontuacao      INT           NOT NULL,
+    Justificativa  VARCHAR(255),
+    id_cliente     INT           NOT NULL,           -- FK
+    PRIMARY KEY (id_score),
+    CONSTRAINT fk_score_cliente
+        FOREIGN KEY (id_cliente) REFERENCES TabelaClientes (id_cliente),
+    CONSTRAINT ck_score_pontuacao CHECK (Pontuacao BETWEEN 0 AND 1000)
+);
+
+-- ---------------------------------------------------------------------
+-- Conta
+-- ---------------------------------------------------------------------
+CREATE TABLE TabelaConta (
+    id_conta      INT            NOT NULL AUTO_INCREMENT,
+    NumeroConta   VARCHAR(20)    NOT NULL,
+    TipoConta     VARCHAR(30)    NOT NULL,
+    Saldo         DECIMAL(12,2)  NOT NULL DEFAULT 0,
+    DataAbertura  DATE           NOT NULL,
+    PRIMARY KEY (id_conta),
+    UNIQUE KEY uk_conta_numero (NumeroConta)
+);
+
+-- ---------------------------------------------------------------------
+-- ClienteConta (entidade associativa, N:N — contas podem ser conjuntas)
+-- PK composta, e cada parte da PK também é FK.
+-- ---------------------------------------------------------------------
+CREATE TABLE TabelaClienteConta (
+    id_clientes  INT           NOT NULL,             -- PK + FK
+    id_conta     INT           NOT NULL,             -- PK + FK
+    NomeCliente  VARCHAR(100),
+    TipoConta    VARCHAR(30),
+    PRIMARY KEY (id_clientes, id_conta),
+    CONSTRAINT fk_clienteconta_cliente
+        FOREIGN KEY (id_clientes) REFERENCES TabelaClientes (id_cliente),
+    CONSTRAINT fk_clienteconta_conta
+        FOREIGN KEY (id_conta) REFERENCES TabelaConta (id_conta)
+);
+
+-- ---------------------------------------------------------------------
+-- Empréstimo  — Cliente (1,1) Fazer / Feito (0,n) Empréstimo
+-- ---------------------------------------------------------------------
+CREATE TABLE TabelaEmprestimo (
+    id_emprestimo  INT            NOT NULL AUTO_INCREMENT,
+    NomeCliente    VARCHAR(100),
+    Prazo          INT            NOT NULL,          -- em meses
+    DataInicio     DATE           NOT NULL,
+    Tipo           VARCHAR(30)    NOT NULL,          -- pessoal, consignado, com garantia
+    Valor          DECIMAL(12,2)  NOT NULL,
+    Status         VARCHAR(20)    NOT NULL,
+    id_cliente     INT            NOT NULL,          -- FK
+    PRIMARY KEY (id_emprestimo),
+    CONSTRAINT fk_emprestimo_cliente
+        FOREIGN KEY (id_cliente) REFERENCES TabelaClientes (id_cliente),
+    CONSTRAINT ck_emprestimo_valor CHECK (Valor > 0)
+);
+
+-- ---------------------------------------------------------------------
+-- Pagamentos  — Empréstimo (1,1) Conter / Contido (0,n) Pagamento
+-- ---------------------------------------------------------------------
+CREATE TABLE TabelaPagamentos (
+    id_pagamento   INT            NOT NULL AUTO_INCREMENT,
+    DataPagamento  DATE           NOT NULL,
+    Status         VARCHAR(20)    NOT NULL,
+    Valor          DECIMAL(12,2)  NOT NULL,
+    id_emprestimo  INT            NOT NULL,          -- FK
+    PRIMARY KEY (id_pagamento),
+    CONSTRAINT fk_pagamento_emprestimo
+        FOREIGN KEY (id_emprestimo) REFERENCES TabelaEmprestimo (id_emprestimo)
+);
+
+-- =====================================================================
+-- Dados de exemplo (amostra fictícia, como a planilha usada no curso)
+-- =====================================================================
+INSERT INTO TabelaDepartamento (NomeDepartamento, NumeroDepartamento, NomeColaboradorGerente)
+VALUES ('Vendas', 10, 'Pedro Almeida');
+
+INSERT INTO TabelaColaboradores
+    (NomeColaborador, CPFColaborador, TelefoneColaborador, Salario, EmailColaborador, Cargo, id_departamento)
+VALUES
+    ('Pedro Almeida', '11122233344', '71999990001', 6500.00, 'pedro@flexempresta.com', 'Gerente',  1),
+    ('Juliana Costa', '55566677788', '71999990002', 3800.00, 'juliana@flexempresta.com', 'Vendedora', 1);
+
+UPDATE TabelaDepartamento SET id_colaborador = 1 WHERE id_departamento = 1;
+
+INSERT INTO TabelaClientes
+    (Nome, CPF, Telefones, Email, EnderecoCompleto, DataNascimento, id_colaborador)
+VALUES
+    ('Luisa Mello', '12345678901', '71988880001 / 71988880002', 'luisa@email.com',
+     'Rua A, 10, Centro, Salvador - BA, 40000-000', '1990-05-12', 1),
+    ('Marcos Lima', '98765432100', '71977770001 / 71977770002', 'marcos@email.com',
+     'Av. B, 200, Pituba, Salvador - BA, 41800-000', '1985-11-03', 2);
+
+INSERT INTO TabelaScoreCredito (DataConsulta, Fonte, Pontuacao, Justificativa, id_cliente)
+VALUES ('2024-01-10', 'Serasa', 720, 'Bom histórico de pagamentos', 1),
+       ('2024-01-15', 'SPC',    540, 'Uma pendência em aberto',     2);
+
+INSERT INTO TabelaConta (NumeroConta, TipoConta, Saldo, DataAbertura)
+VALUES ('0001-1', 'Corrente', 2500.00, '2024-01-10'),
+       ('0002-2', 'Poupança', 8000.00, '2024-01-15');
+
+-- Conta 2 é conjunta (Luisa e Marcos)
+INSERT INTO TabelaClienteConta (id_clientes, id_conta, NomeCliente, TipoConta)
+VALUES (1, 1, 'Luisa Mello', 'Corrente'),
+       (1, 2, 'Luisa Mello', 'Poupança'),
+       (2, 2, 'Marcos Lima', 'Poupança');
+
+INSERT INTO TabelaEmprestimo (NomeCliente, Prazo, DataInicio, Tipo, Valor, Status, id_cliente)
+VALUES ('Luisa Mello', 12, '2024-02-01', 'Pessoal',    6000.00, 'Ativo', 1),
+       ('Marcos Lima', 24, '2024-03-01', 'Consignado', 12000.00, 'Ativo', 2);
+
+INSERT INTO TabelaPagamentos (DataPagamento, Status, Valor, id_emprestimo)
+VALUES ('2024-03-01', 'Pago',     500.00, 1),
+       ('2024-04-01', 'Pago',     500.00, 1),
+       ('2024-04-01', 'Pendente', 500.00, 2);
+
+-- =====================================================================
+-- Consultas de exemplo: os IDs ligam as tabelas
+-- =====================================================================
+
+-- Quem gerencia cada cliente?
+SELECT c.Nome AS Cliente, col.NomeColaborador AS Gerente
+FROM TabelaClientes c
+JOIN TabelaColaboradores col ON col.id_colaborador = c.id_colaborador;
+
+-- Total pago por empréstimo
+SELECT e.id_emprestimo, cl.Nome AS Cliente, e.Valor,
+       COALESCE(SUM(CASE WHEN p.Status = 'Pago' THEN p.Valor END), 0) AS TotalPago
+FROM TabelaEmprestimo e
+JOIN TabelaClientes cl ON cl.id_cliente = e.id_cliente
+LEFT JOIN TabelaPagamentos p ON p.id_emprestimo = e.id_emprestimo
+GROUP BY e.id_emprestimo, cl.Nome, e.Valor;
+
+-- Titulares de cada conta (mostra a conta conjunta)
+SELECT ct.NumeroConta, ct.TipoConta, cl.Nome AS Titular
+FROM TabelaConta ct
+JOIN TabelaClienteConta cc ON cc.id_conta = ct.id_conta
+JOIN TabelaClientes cl     ON cl.id_cliente = cc.id_clientes
+ORDER BY ct.NumeroConta;
