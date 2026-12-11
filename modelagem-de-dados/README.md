@@ -1,4 +1,4 @@
-# 🗂️ Modelagem de Dados — FlexEmpresta (conceitual → lógico → normalização → MySQL)
+# 🗂️ Modelagem de Dados — FlexEmpresta (conceitual → lógico → normalização → físico/MySQL)
 
 Projeto de **modelagem de dados relacional** para uma empresa fictícia de empréstimos, a **FlexEmpresta**. Ela guardava tudo em **uma única planilha de Excel**, e o resultado eram dados repetidos e difíceis de manter.
 Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Relacionamento (DER)** pronto para virar um banco de dados.
@@ -10,6 +10,8 @@ Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Re
 | Modelo conceitual (DER, notação Chen) | [`img/modelo-conceitual-flexempresta.png`](img/modelo-conceitual-flexempresta.png) |
 | Modelo lógico (tabelas, PK, FK, cardinalidades) | [`img/modelo-logico-flexempresta.png`](img/modelo-logico-flexempresta.png) |
 | Normalização até a 3FN | [`img/modelo-normalizado-flexempresta.png`](img/modelo-normalizado-flexempresta.png) |
+| Modelo físico (tipos, tamanhos, restrições e pé de galinha) | [`img/modelo-fisico-flexempresta.png`](img/modelo-fisico-flexempresta.png) |
+| Banco `flexempresta_db` (10 linhas por tabela + consultas) | [`sql/flexempresta_db_modelo_fisico.sql`](sql/flexempresta_db_modelo_fisico.sql) |
 | Modelo físico normalizado (MySQL, testado) | [`sql/flexempresta_normalizado.sql`](sql/flexempresta_normalizado.sql) |
 | Modelo físico antes da normalização | [`sql/flexempresta.sql`](sql/flexempresta.sql) |
 | Planilha original (tudo numa tabela só) | [`planilhas/flexempresta_desnormalizada.xlsx`](planilhas/flexempresta_desnormalizada.xlsx) |
@@ -28,6 +30,9 @@ Aqui eu transformo as regras de negócio da empresa em um **Diagrama Entidade-Re
 
 ### Modelo normalizado (3FN)
 ![Modelo normalizado da FlexEmpresta](img/modelo-normalizado-flexempresta.png)
+
+### Modelo físico
+![Modelo físico da FlexEmpresta](img/modelo-fisico-flexempresta.png)
 
 ---
 
@@ -88,6 +93,14 @@ A normalização elimina as **anomalias** de inserção (dados repetidos a cada 
 
 Também apliquei a normalização fora do banco relacional: no **MongoDB** (documentos embutidos ou referenciados) e no **Power BI** (remoção de colunas no Power Query).
 
+## 🏗️ Modelo físico
+
+- **Tipos de dados:** `VARCHAR` para textos e IDs, `CHAR` para tamanho fixo (Estado, CEP), `DATE`, `INTEGER`, `DECIMAL` para dinheiro e `BOOLEAN` para o status do empréstimo.
+- **Tamanhos:** IDs `VARCHAR(20)`, CPF e telefones `VARCHAR(11)`, nomes `VARCHAR(50)`, `CHAR(2)` e `CHAR(8)`.
+- **Restrições de integridade:** `NOT NULL` em todas as colunas, `CHECK (idade >= 18)`, mínimo de 2 telefones e mínimo de 2 colaboradores por departamento.
+- **Relacionamentos em pé de galinha:** substituem a seta e os números entre parênteses do modelo lógico.
+- **Banco `flexempresta_db`:** 10 linhas fictícias por tabela. Como o MySQL não aceita `CURDATE()` em `CHECK`, a regra de idade virou trigger. O script também traz as consultas usadas nos gráficos do Power BI (valor por mês e valor por status de pagamento).
+
 ## 💾 Modelo físico (MySQL)
 
 O script [`sql/flexempresta_normalizado.sql`](sql/flexempresta_normalizado.sql) é a versão final, normalizada até a 3FN. Ele cria o banco, as 8 tabelas com PK, FK, `UNIQUE` e `CHECK`, insere uma amostra de dados e traz consultas com `JOIN` (gerente de cada cliente, total pago por empréstimo titulares de conta conjunta, telefones de cada cliente e gerente de cada departamento).
@@ -119,6 +132,7 @@ Testei o script em MariaDB: as FKs recusam um registro órfão (`ERROR 1452 … 
 - [x] Script MySQL normalizado
 - [x] FNBC, 4FN e 5FN
 - [x] Normalização no MongoDB e no Power BI
+- [x] Modelo físico (tipos, restrições, pé de galinha) e banco `flexempresta_db`
 
 ---
 
