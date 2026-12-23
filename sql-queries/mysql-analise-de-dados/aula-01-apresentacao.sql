@@ -1,4 +1,4 @@
--- Aula 1: Apresentando o curso e a abordagem analitica (Suprema Shop)
+﻿-- Aula 1: Apresentando o curso e a abordagem analitica (Suprema Shop)
 -- A base supremashop_analytics sera criada nas proximas aulas.
 
 -- Pergunta de negocio: quais tabelas existem na base?
@@ -12,4 +12,4 @@ SELECT * FROM pedidos;
 SELECT * FROM produtos;
 
 -- Itens de pedido: liga pedidos e produtos pelo identificador do produto
-SELECT * FROM itens_pedidos;
+SELECT * FROM itens_pedido;
